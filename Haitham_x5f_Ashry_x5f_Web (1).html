@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هيثم عشري | نظام المحاسبة وإدارة الأعمال</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial;background:#fff;color:#000}
+header{background:#14A3B8;color:#fff;padding:18px;text-align:center}
+header h1{margin:0;font-size:22px} header p{margin:6px 0 0;opacity:.95}
+nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:#E8F5F8}
+nav button{border:1px solid #C9A227;background:#fff;color:#000;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:bold}
+nav button.active{background:#C9A227;color:#fff}
+.wrap{max-width:1100px;margin:auto;padding:14px}
+.card{border:1px solid #eee;border-radius:10px;padding:14px;margin-bottom:14px}
+.card.gold{background:#C9A227;color:#fff} .card.gold *{color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.stat{background:#fff;border:1px solid #eee;border-radius:10px;padding:12px;text-align:center}
+.stat:nth-child(even){background:#C9A227;color:#fff} .stat:nth-child(even) small{color:#fff}
+.stat b{font-size:20px;display:block} .stat small{color:#666}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th{background:#14A3B8;color:#fff;padding:9px} td{padding:8px;border:1px solid #eee;text-align:center}
+tr:nth-child(even) td{background:#C9A227;color:#fff}
+tr:nth-child(odd) td{background:#fff;color:#000}
+input,select{padding:8px;border:1px solid #ddd;border-radius:6px;width:100%}
+button.primary{background:#14A3B8;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:bold}
+button.gold{background:#C9A227;color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:bold}
+button.danger{background:#fff;color:#000;border:1px solid #C9A227;padding:8px 12px;border-radius:8px;cursor:pointer}
+.flex{display:flex;gap:8px;flex-wrap:wrap} .flex>*{flex:1;min-width:140px}
+small.note{color:#666} .hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>هيثم عشري | نظام المحاسبة وإدارة الأعمال</h1><p>قاعدة واحدة: الأرقام تُكتب في القيود اليومية والقيد الافتتاحي فقط، ودليل الحسابات دليل فقط بدون أي مبالغ</p></header>
+<nav id="nav"></nav>
+<div class="wrap" id="app"></div>
+<script>
+const CHART=[
+["1101","أراضي","أصول ثابتة"],["1102","مباني وإنشاءات","أصول ثابتة"],["1103","آلات ومعدات","أصول ثابتة"],["1104","سيارات ووسائل نقل","أصول ثابتة"],["1105","أثاث ومفروشات","أصول ثابتة"],["1106","أجهزة كمبيوتر","أصول ثابتة"],["1107","عدد وأدوات","أصول ثابتة"],["1108","مجمع إهلاك الأصول الثابتة","أصول ثابتة"],
+["1201","الصندوق - نقدية","أصول متداولة"],["1202","البنك - حساب جاري","أصول متداولة"],["1203","البنك - ودائع","أصول متداولة"],["1204","العملاء","أصول متداولة"],["1205","أوراق قبض","أصول متداولة"],["1206","المخزون - بضاعة","أصول متداولة"],["1207","مصروفات مدفوعة مقدماً","أصول متداولة"],["1208","إيرادات مستحقة","أصول متداولة"],["1209","سلف وعهد موظفين","أصول متداولة"],["1210","تأمينات لدى الغير","أصول متداولة"],["1211","ض.ق.م مدفوعة","أصول متداولة"],["1212","حسابات مدينة أخرى","أصول متداولة"],
+["1301","مصاريف تأسيس","أصول أخرى"],["1302","شهرة المحل","أصول أخرى"],["1303","استثمارات طويلة الأجل","أصول أخرى"],
+["2101","قروض بنكية طويلة الأجل","خصوم طويلة"],["2102","أوراق دفع طويلة الأجل","خصوم طويلة"],["2103","التزامات إيجار تمويلي","خصوم طويلة"],
+["2201","الموردين","خصوم متداولة"],["2202","أوراق دفع","خصوم متداولة"],["2203","قروض بنكية قصيرة الأجل","خصوم متداولة"],["2204","مصروفات مستحقة","خصوم متداولة"],["2205","إيرادات مقبوضة مقدماً","خصوم متداولة"],["2206","ض.ق.م مستحقة","خصوم متداولة"],["2207","ضريبة دخل مستحقة","خصوم متداولة"],["2208","تأمينات اجتماعية مستحقة","خصوم متداولة"],["2209","أجور ومرتبات مستحقة","خصوم متداولة"],["2210","جاري الشركاء الدائن","خصوم متداولة"],["2211","حسابات دائنة أخرى","خصوم متداولة"],["2212","مخصصات","خصوم متداولة"],
+["3001","رأس المال","حقوق ملكية"],["3002","جاري الشريك - أحمد","حقوق ملكية"],["3003","جاري الشريك - محمد","حقوق ملكية"],["3004","الاحتياطي القانوني","حقوق ملكية"],["3005","الاحتياطي العام","حقوق ملكية"],["3006","أرباح مرحلة","حقوق ملكية"],["3007","خسائر مرحلة","حقوق ملكية"],["3008","مسحوبات شخصية","حقوق ملكية"],["3009","أرباح العام الحالي","حقوق ملكية"],
+["4001","مبيعات بضاعة","إيرادات"],["4002","مبيعات خدمات","إيرادات"],["4003","إيرادات عمولات","إيرادات"],["4004","إيرادات إيجار","إيرادات"],["4005","خصم مكتسب","إيرادات"],["4006","إيرادات فوائد بنكية","إيرادات"],["4007","أرباح بيع أصول","إيرادات"],["4008","إيرادات أخرى","إيرادات"],["4009","مرتجعات مبيعات","إيرادات"],["4010","خصم مسموح به","إيرادات"],
+["5001","تكلفة البضاعة المباعة","مصروفات"],["5002","رواتب وأجور","مصروفات"],["5003","تأمينات اجتماعية","مصروفات"],["5004","إيجار مقر","مصروفات"],["5005","كهرباء ومياه وغاز","مصروفات"],["5006","مصاريف صيانة","مصروفات"],["5007","دعاية وإعلان","مصروفات"],["5008","نقل وشحن","مصروفات"],["5009","ضيافة","مصروفات"],["5010","هاتف وإنترنت","مصروفات"],["5011","مصاريف إهلاك","مصروفات"],["5012","مصاريف بنكية","مصروفات"],["5013","ضرائب ورسوم حكومية","مصروفات"],["5014","مصاريف متنوعة","مصروفات"],
+];
+let opening=JSON.parse(localStorage.getItem('haitham_opening')||'[]');
+let journal=JSON.parse(localStorage.getItem('haitham_journal')||'[{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"1201","debit":50000,"credit":0},{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"4001","debit":0,"credit":50000},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"5001","debit":80000,"credit":0},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"2201","debit":0,"credit":80000},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"5002","debit":35000,"credit":0},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"1201","debit":0,"credit":35000},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"5004","debit":6000,"credit":0},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"1201","debit":0,"credit":6000},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1201","debit":40000,"credit":0},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1204","debit":0,"credit":40000}]');
+function save(){localStorage.setItem('haitham_opening',JSON.stringify(opening));localStorage.setItem('haitham_journal',JSON.stringify(journal));}
+function nameOf(code){let f=CHART.find(x=>x[0]==code);return f?f[1]:''}
+function sum(list,code,field){return list.filter(r=>r.code==code).reduce((s,r)=>s+Number(r[field]||0),0)}
+function trial(){
+  return CHART.map(([code,name,type])=>{
+    let pd=sum(opening,code,'debit'), pc=sum(opening,code,'credit');
+    let cd=pd+sum(journal,code,'debit'), cc=pc+sum(journal,code,'credit');
+    return {code,name,type,pd,pc,cd,cc,bal:Math.abs(cd-cc),nat:cd>=cc?'مدين':'دائن'};
+  });
+}
+function fmt(n){return Number(n||0).toLocaleString('ar-EG')}
+let tabs=[['home','الرئيسية'],['journal','القيود اليومية'],['opening','القيد الافتتاحي'],['chart','دليل الحسابات'],['trial','ميزان المراجعة'],['income','قائمة الدخل'],['balance','المركز المالي'],['banks','الخزينة والبنوك']];
+let cur='home';
+function renderNav(){document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${cur==t[0]?'active':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')}
+function go(t){cur=t;renderNav();render()}
+function codeOptions(sel){return `<select id="${sel}">${CHART.map(c=>`<option value="${c[0]}">${c[0]} - ${c[1]}</option>`).join('')}</select>`}
+function render(){
+  let el=document.getElementById('app'); let tr=trial();
+  let sales=sum(journal,'4001','credit')-sum(journal,'4001','debit');
+  let purch=sum(journal,'5001','debit')-sum(journal,'5001','credit');
+  let exp=tr.filter(r=>r.code.startsWith('50')).reduce((s,r)=>s+(r.cd-r.cc),0);
+  let rev=tr.filter(r=>r.code.startsWith('40')).reduce((s,r)=>s+(r.cc-r.cd),0);
+  let profit=rev-exp;
+  let cash=tr.find(r=>r.code=='1201'); let bank=tr.find(r=>r.code=='1202');
+  if(cur=='home'){
+    el.innerHTML=`<div class="grid">
+      <div class="stat"><small>مبيعات اليوم</small><b>${fmt(sales)} ج.م</b></div>
+      <div class="stat"><small>مشتريات اليوم</small><b>${fmt(purch)} ج.م</b></div>
+      <div class="stat"><small>مصروفات اليوم</small><b>${fmt(exp)} ج.م</b></div>
+      <div class="stat"><small>صافي الربح</small><b>${fmt(profit)} ج.م</b></div>
+      <div class="stat"><small>نقدية الخزينة (1201)</small><b>${fmt(cash.cd-cash.cc)} ج.م</b></div>
+      <div class="stat"><small>البنك - حساب جاري (1202)</small><b>${fmt(bank.cd-bank.cc)} ج.م</b></div>
+    </div>
+    <div class="card"><h3>أرصدة الأموال الحالية - من الأرصدة الحالية في ميزان المراجعة</h3><p>الخزينة: ${fmt(cash.cd-cash.cc)} | البنك: ${fmt(bank.cd-bank.cc)} | إجمالي: ${fmt((cash.cd-cash.cc)+(bank.cd-bank.cc))}</p></div>
+    <div class="card gold"><h3>قاعدة واحدة</h3><p>الأرقام تُكتب في القيود اليومية والقيد الافتتاحي فقط، ودليل الحسابات دليل فقط بدون أي مبالغ، والميزان والقوائم بتسمع منهم لوحدها.</p></div>`;
+  }
+  if(cur=='chart'){
+    el.innerHTML=`<div class="card"><h3>دليل الحسابات - دليل فقط، بدون أي مبالغ</h3><p class="note">لا تكتب أي مبلغ هنا. المبالغ في القيود اليومية والقيد الافتتاحي فقط.</p><table><tr><th>الكود</th><th>اسم الحساب</th><th>النوع</th></tr>${CHART.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</table></div>`;
+  }
+  if(cur=='journal'){
+    el.innerHTML=`<div class="card"><h3>القيود اليومية - اكتب هنا فقط</h3><div class="flex"><input id="jdate" type="date" value="2026-11-28"><input id="jno" placeholder="رقم القيد"><input id="jdesc" placeholder="الوصف / البيان">${codeOptions('jcode')}<input id="jdebit" type="number" placeholder="مدين" value="0"><input id="jcredit" type="number" placeholder="دائن" value="0"></div><br><button class="primary" onclick="addJournal()">إضافة سطر قيد</button><p>الإجمالي مدين: ${fmt(journal.reduce((s,r)=>s+Number(r.debit),0))} | دائن: ${fmt(journal.reduce((s,r)=>s+Number(r.credit),0))} | الفرق (لازم = 0): ${fmt(journal.reduce((s,r)=>s+Number(r.debit),0)-journal.reduce((s,r)=>s+Number(r.credit),0))}</p><table><tr><th>التاريخ</th><th>رقم القيد</th><th>الوصف</th><th>الكود</th><th>الحساب</th><th>مدين</th><th>دائن</th><th>حذف</th></tr>${journal.map((r,i)=>`<tr><td>${r.date}</td><td>${r.no}</td><td>${r.desc}</td><td>${r.code}</td><td>${nameOf(r.code)}</td><td>${fmt(r.debit)}</td><td>${fmt(r.credit)}</td><td><button class="danger" onclick="delJ(${i})">حذف</button></td></tr>`).join('')}</table></div>`;
+  }
+  if(cur=='opening'){
+    el.innerHTML=`<div class="card"><h3>القيد الافتتاحي - قابل للتعديل والحذف في أي وقت</h3><p class="note">ده المكان الوحيد للأرصدة الافتتاحية. لو مسحته، الأرصدة السابقة هتبقى صفر.</p><div class="flex"><input id="odate" type="date" value="2026-01-01">${codeOptions('ocode')}<input id="odebit" type="number" placeholder="مدين" value="0"><input id="ocredit" type="number" placeholder="دائن" value="0"></div><br><button class="primary" onclick="addOpening()">إضافة سطر افتتاحي</button> <button class="gold" onclick="clearOpening()">حذف القيد الافتتاحي كله</button><p>إجمالي سابق مدين: ${fmt(opening.reduce((s,r)=>s+Number(r.debit),0))} | دائن: ${fmt(opening.reduce((s,r)=>s+Number(r.credit),0))}</p><table><tr><th>التاريخ</th><th>الكود</th><th>الحساب</th><th>مدين سابق</th><th>دائن سابق</th><th>حذف</th></tr>${opening.map((r,i)=>`<tr><td>${r.date}</td><td>${r.code}</td><td>${nameOf(r.code)}</td><td>${fmt(r.debit)}</td><td>${fmt(r.credit)}</td><td><button class="danger" onclick="delO(${i})">حذف</button></td></tr>`).join('')}</table></div>`;
+  }
+  if(cur=='trial'){
+    let tpd=tr.reduce((s,r)=>s+r.pd,0), tpc=tr.reduce((s,r)=>s+r.pc,0), tcd=tr.reduce((s,r)=>s+r.cd,0), tcc=tr.reduce((s,r)=>s+r.cc,0);
+    el.innerHTML=`<div class="card"><h3>ميزان المراجعة - دليل على اليمين، أرصدة سابقة، أرصدة حالية</h3><table><tr><th>الكود</th><th>اسم الحساب</th><th>مدين سابق</th><th>دائن سابق</th><th>مدين حالي</th><th>دائن حالي</th><th>طبيعة الرصيد</th></tr>${tr.map(r=>`<tr><td>${r.code}</td><td>${r.name}</td><td>${fmt(r.pd)}</td><td>${fmt(r.pc)}</td><td>${fmt(r.cd)}</td><td>${fmt(r.cc)}</td><td>${r.nat}</td></tr>`).join('')}<tr><td colspan="2"><b>الإجمالي</b></td><td><b>${fmt(tpd)}</b></td><td><b>${fmt(tpc)}</b></td><td><b>${fmt(tcd)}</b></td><td><b>${fmt(tcc)}</b></td><td></td></tr><tr><td colspan="2"><b>الفرق (لازم = 0)</b></td><td colspan="2"><b>${fmt(tpd-tpc)}</b></td><td colspan="2"><b>${fmt(tcd-tcc)}</b></td><td></td></tr></table></div>`;
+  }
+  if(cur=='income'){
+    el.innerHTML=`<div class="card"><h3>قائمة الدخل - من الأرصدة الحالية في الميزان</h3><table><tr><th>البند</th><th>المبلغ</th></tr><tr><td>صافي الإيرادات</td><td>${fmt(rev)}</td></tr><tr><td>إجمالي المصروفات</td><td>${fmt(exp)}</td></tr><tr><td><b>صافي الربح</b></td><td><b>${fmt(profit)}</b></td></tr></table></div>`;
+  }
+  if(cur=='balance'){
+    let fixed=tr.filter(r=>r.code.startsWith('11')).reduce((s,r)=>s+(r.cd-r.cc),0);
+    let currA=tr.filter(r=>r.code.startsWith('12')).reduce((s,r)=>s+(r.cd-r.cc),0);
+    let other=tr.filter(r=>r.code.startsWith('13')).reduce((s,r)=>s+(r.cd-r.cc),0);
+    let longL=tr.filter(r=>r.code.startsWith('21')).reduce((s,r)=>s+(r.cc-r.cd),0);
+    let currL=tr.filter(r=>r.code.startsWith('22')).reduce((s,r)=>s+(r.cc-r.cd),0);
+    let eq=tr.filter(r=>r.code.startsWith('30')).reduce((s,r)=>s+(r.cc-r.cd),0);
+    let assets=fixed+currA+other; let totalL=longL+currL+eq+profit;
+    el.innerHTML=`<div class="card"><h3>المركز المالي - من الأرصدة الحالية</h3><table><tr><th>البند</th><th>المبلغ</th></tr><tr><td>الأصول الثابتة (بالصافي)</td><td>${fmt(fixed)}</td></tr><tr><td>الأصول المتداولة</td><td>${fmt(currA)}</td></tr><tr><td>أصول أخرى</td><td>${fmt(other)}</td></tr><tr><td><b>إجمالي الأصول</b></td><td><b>${fmt(assets)}</b></td></tr><tr><td>الخصوم طويلة الأجل</td><td>${fmt(longL)}</td></tr><tr><td>الخصوم المتداولة</td><td>${fmt(currL)}</td></tr><tr><td>حقوق الملكية</td><td>${fmt(eq)}</td></tr><tr><td>صافي الربح</td><td>${fmt(profit)}</td></tr><tr><td><b>إجمالي الخصوم + حقوق الملكية + الربح</b></td><td><b>${fmt(totalL)}</b></td></tr><tr><td><b>الفرق (لازم = 0)</b></td><td><b>${fmt(assets-totalL)}</b></td></tr></table></div>`;
+  }
+  if(cur=='banks'){
+    el.innerHTML=`<div class="card"><h3>الخزينة والبنوك - من الأرصدة الحالية</h3><table><tr><th>الكود</th><th>الحساب</th><th>الرصيد الحالي</th></tr>${['1201','1202','1203'].map(code=>{let r=tr.find(x=>x.code==code);return `<tr><td>${code}</td><td>${r.name}</td><td>${fmt(r.cd-r.cc)}</td></tr>`}).join('')}</table></div>`;
+  }
+}
+function addJournal(){let r={date:document.getElementById('jdate').value,no:document.getElementById('jno').value,desc:document.getElementById('jdesc').value,code:document.getElementById('jcode').value,debit:Number(document.getElementById('jdebit').value||0),credit:Number(document.getElementById('jcredit').value||0)};journal.push(r);save();render()}
+function delJ(i){journal.splice(i,1);save();render()}
+function addOpening(){let r={date:document.getElementById('odate').value,code:document.getElementById('ocode').value,debit:Number(document.getElementById('odebit').value||0),credit:Number(document.getElementById('ocredit').value||0)};opening.push(r);save();render()}
+function delO(i){opening.splice(i,1);save();render()}
+function clearOpening(){if(confirm('تحذف القيد الافتتاحي كله؟')){opening=[];save();render()}}
+renderNav();render();
+</script>
+</body>
+</html>
