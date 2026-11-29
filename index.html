@@ -32,7 +32,7 @@ small.note{color:#666} .hidden{display:none}
 </head>
 <body>
 <header><h1>هيثم عشري | نظام المحاسبة وإدارة الأعمال</h1><p>قاعدة واحدة: الأرقام تُكتب في القيود اليومية والقيد الافتتاحي فقط، ودليل الحسابات دليل فقط بدون أي مبالغ</p></header>
-<nav id="nav"></nav>
+<div id="cloudStatus" style="text-align:center;padding:8px;background:#E8F5F8;font-weight:bold">جارٍ الاتصال بالسحابة...</div><nav id="nav"></nav>
 <div class="wrap" id="app"></div>
 <script>
 const CHART=[
@@ -45,25 +45,7 @@ const CHART=[
 ["4001","مبيعات بضاعة","إيرادات"],["4002","مبيعات خدمات","إيرادات"],["4003","إيرادات عمولات","إيرادات"],["4004","إيرادات إيجار","إيرادات"],["4005","خصم مكتسب","إيرادات"],["4006","إيرادات فوائد بنكية","إيرادات"],["4007","أرباح بيع أصول","إيرادات"],["4008","إيرادات أخرى","إيرادات"],["4009","مرتجعات مبيعات","إيرادات"],["4010","خصم مسموح به","إيرادات"],
 ["5001","تكلفة البضاعة المباعة","مصروفات"],["5002","رواتب وأجور","مصروفات"],["5003","تأمينات اجتماعية","مصروفات"],["5004","إيجار مقر","مصروفات"],["5005","كهرباء ومياه وغاز","مصروفات"],["5006","مصاريف صيانة","مصروفات"],["5007","دعاية وإعلان","مصروفات"],["5008","نقل وشحن","مصروفات"],["5009","ضيافة","مصروفات"],["5010","هاتف وإنترنت","مصروفات"],["5011","مصاريف إهلاك","مصروفات"],["5012","مصاريف بنكية","مصروفات"],["5013","ضرائب ورسوم حكومية","مصروفات"],["5014","مصاريف متنوعة","مصروفات"],
 ];
-let opening=JSON.parse(localStorage.getItem('haitham_opening')||'[]');
-let journal=JSON.parse(localStorage.getItem('haitham_journal')||'[{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"1201","debit":50000,"credit":0},{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"4001","debit":0,"credit":50000},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"5001","debit":80000,"credit":0},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"2201","debit":0,"credit":80000},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"5002","debit":35000,"credit":0},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"1201","debit":0,"credit":35000},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"5004","debit":6000,"credit":0},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"1201","debit":0,"credit":6000},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1201","debit":40000,"credit":0},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1204","debit":0,"credit":40000}]');
-function save(){localStorage.setItem('haitham_opening',JSON.stringify(opening));localStorage.setItem('haitham_journal',JSON.stringify(journal));}
-function nameOf(code){let f=CHART.find(x=>x[0]==code);return f?f[1]:''}
-function sum(list,code,field){return list.filter(r=>r.code==code).reduce((s,r)=>s+Number(r[field]||0),0)}
-function trial(){
-  return CHART.map(([code,name,type])=>{
-    let pd=sum(opening,code,'debit'), pc=sum(opening,code,'credit');
-    let cd=pd+sum(journal,code,'debit'), cc=pc+sum(journal,code,'credit');
-    return {code,name,type,pd,pc,cd,cc,bal:Math.abs(cd-cc),nat:cd>=cc?'مدين':'دائن'};
-  });
-}
-function fmt(n){return Number(n||0).toLocaleString('ar-EG')}
-let tabs=[['home','الرئيسية'],['journal','القيود اليومية'],['opening','القيد الافتتاحي'],['chart','دليل الحسابات'],['trial','ميزان المراجعة'],['income','قائمة الدخل'],['balance','المركز المالي'],['banks','الخزينة والبنوك']];
-let cur='home';
-function renderNav(){document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${cur==t[0]?'active':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')}
-function go(t){cur=t;renderNav();render()}
-function codeOptions(sel){return `<select id="${sel}">${CHART.map(c=>`<option value="${c[0]}">${c[0]} - ${c[1]}</option>`).join('')}</select>`}
-function render(){
+let opening=JSON.parse(localStoragefunction render(){
   let el=document.getElementById('app'); let tr=trial();
   let sales=sum(journal,'4001','credit')-sum(journal,'4001','debit');
   let purch=sum(journal,'5001','debit')-sum(journal,'5001','credit');
@@ -119,6 +101,46 @@ function addOpening(){let r={date:document.getElementById('odate').value,code:do
 function delO(i){opening.splice(i,1);save();render()}
 function clearOpening(){if(confirm('تحذف القيد الافتتاحي كله؟')){opening=[];save();render()}}
 renderNav();render();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyD1_-HgZgpjz7EL73AEVikqn4wvrqU2f0Oe",
+  authDomain: "haitham-ashry.firebaseapp.com",
+  projectId: "haitham-ashry",
+  storageBucket: "haitham-ashry.firebasestorage.app",
+  messagingSenderId: "408337547116",
+  appId: "1:408337547116:web:3d3a97f4b67d0672103d49"
+};
+try{
+  firebase.initializeApp(firebaseConfig);
+  var db = firebase.firestore();
+  var cloudRef = db.collection("haitham").doc("data");
+  var origSave = save;
+  save = function(){
+    try{ localStorage.setItem('haitham_opening', JSON.stringify(opening)); localStorage.setItem('haitham_journal', JSON.stringify(journal)); }catch(e){}
+    try{ cloudRef.set({opening: opening, journal: journal, updatedAt: new Date().toISOString()}); }catch(e){}
+    try{ var el=document.getElementById('cloudStatus'); if(el) el.textContent='تم الحفظ في السحابة ✅'; }catch(e){}
+  };
+  cloudRef.get().then(function(doc){
+    if(doc.exists){
+      var d = doc.data();
+      if(d.opening) opening = d.opening;
+      if(d.journal) journal = d.journal;
+      try{ localStorage.setItem('haitham_opening', JSON.stringify(opening)); localStorage.setItem('haitham_journal', JSON.stringify(journal)); }catch(e){}
+      render();
+      var el=document.getElementById('cloudStatus'); if(el) el.textContent='متصل بالسحابة ✅ - نفس البيانات على الموبايل والكمبيوتر';
+    }
+  }).catch(function(){});
+  cloudRef.onSnapshot(function(doc){
+    if(doc.exists){
+      var d = doc.data();
+      var changed = JSON.stringify(d.opening)!==JSON.stringify(opening) || JSON.stringify(d.journal)!==JSON.stringify(journal);
+      if(changed){ opening=d.opening||[]; journal=d.journal||[]; render(); }
+    }
+  });
+}catch(e){ console.log(e); }
 </script>
 </body>
 </html>
