@@ -93,7 +93,7 @@ const CHART=[
 ["5001","تكلفة البضاعة المباعة","مصروفات"],["5002","رواتب وأجور","مصروفات"],["5003","تأمينات اجتماعية","مصروفات"],["5004","إيجار مقر","مصروفات"],["5005","كهرباء ومياه وغاز","مصروفات"],["5006","مصاريف صيانة","مصروفات"],["5007","دعاية وإعلان","مصروفات"],["5008","نقل وشحن","مصروفات"],["5009","ضيافة","مصروفات"],["5010","هاتف وإنترنت","مصروفات"],["5011","مصاريف إهلاك","مصروفات"],["5012","مصاريف بنكية","مصروفات"],["5013","ضرائب ورسوم حكومية","مصروفات"],["5014","مصاريف متنوعة","مصروفات"],
 ];
 let opening=JSON.parse(localStorage.getItem('haitham_opening')||'[]');
-let journal=JSON.parse(localStorage.getItem('haitham_journal')||'[{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"1201","debit":50000,"credit":0},{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"4001","debit":0,"credit":50000},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"5001","debit":80000,"credit":0},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"2201","debit":0,"credit":80000},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"5002","debit":35000,"credit":0},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"1201","debit":0,"credit":35000},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"5004","debit":6000,"credit":0},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"1201","debit":0,"credit":6000},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1201","debit":40000,"credit":0},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1204","debit":0,"credit":40000}]');
+let journal=JSON.parse(localStorage.getItem('haitham_journal')||'[]');
 function save(){localStorage.setItem('haitham_opening',JSON.stringify(opening));localStorage.setItem('haitham_journal',JSON.stringify(journal));}
 function nameOf(code){let f=CHART.find(x=>x[0]==code);return f?f[1]:''}
 function sum(list,code,field){return list.filter(r=>r.code==code).reduce((s,r)=>s+Number(r[field]||0),0)}
@@ -112,20 +112,24 @@ function go(t){cur=t;renderNav();render()}
 function codeOptions(sel){return `<select id="${sel}">${CHART.map(c=>`<option value="${c[0]}">${c[0]} - ${c[1]}</option>`).join('')}</select>`}
 function render(){
   let el=document.getElementById('app'); let tr=trial();
-  let sales=sum(journal,'4001','credit')-sum(journal,'4001','debit');
-  let purch=sum(journal,'5001','debit')-sum(journal,'5001','credit');
+  let sales=tr.filter(r=>r.code.startsWith('40')).reduce((s,r)=>s+(r.cc-r.cd),0);
+  let purch=tr.filter(r=>r.code=='5001').reduce((s,r)=>s+(r.cd-r.cc),0);
   let exp=tr.filter(r=>r.code.startsWith('50')).reduce((s,r)=>s+(r.cd-r.cc),0);
-  let rev=tr.filter(r=>r.code.startsWith('40')).reduce((s,r)=>s+(r.cc-r.cd),0);
+  let rev=sales;
   let profit=rev-exp;
   let cash=tr.find(r=>r.code=='1201')||{cd:0,cc:0}; let bank=tr.find(r=>r.code=='1202')||{cd:0,cc:0};
+  let cust=tr.find(r=>r.code=='1204')||{cd:0,cc:0}; let supp=tr.find(r=>r.code=='2201')||{cd:0,cc:0};
+  let custBal=cust.cd-cust.cc; let suppBal=supp.cc-supp.cd;
   if(cur=='home'){
     el.innerHTML=`<div class="grid">
-      <div class="stat"><small>مبيعات اليوم</small><b>${fmt(sales)} ج.م</b></div>
-      <div class="stat"><small>مشتريات اليوم</small><b>${fmt(purch)} ج.م</b></div>
-      <div class="stat"><small>مصروفات اليوم</small><b>${fmt(exp)} ج.م</b></div>
-      <div class="stat"><small>صافي الربح</small><b>${fmt(profit)} ج.م</b></div>
-      <div class="stat"><small>نقدية الخزينة (1201)</small><b>${fmt(cash.cd-cash.cc)} ج.م</b></div>
-      <div class="stat"><small>البنك - حساب جاري (1202)</small><b>${fmt(bank.cd-bank.cc)} ج.م</b></div>
+      <div class="stat"><small>إجمالي المبيعات (حقيقي من القيود)</small><b>${fmt(sales)} ج.م</b></div>
+      <div class="stat"><small>تكلفة البضاعة (حقيقي من القيود)</small><b>${fmt(purch)} ج.م</b></div>
+      <div class="stat"><small>إجمالي المصروفات (حقيقي)</small><b>${fmt(exp)} ج.م</b></div>
+      <div class="stat"><small>صافي الربح (حقيقي)</small><b>${fmt(profit)} ج.م</b></div>
+      <div class="stat"><small>نقدية الخزينة (1201) - حقيقي</small><b>${fmt(cash.cd-cash.cc)} ج.م</b></div>
+      <div class="stat"><small>البنك - حساب جاري (1202) - حقيقي</small><b>${fmt(bank.cd-bank.cc)} ج.م</b></div>
+      <div class="stat"><small>رصيد العملاء (1204) - حقيقي</small><b>${fmt(custBal)} ج.م</b></div>
+      <div class="stat"><small>رصيد الموردين (2201) - حقيقي</small><b>${fmt(suppBal)} ج.م</b></div>
     </div>
     <div class="card"><h3>أرصدة الأموال الحالية - من الأرصدة الحالية في ميزان المراجعة</h3><p>الخزينة: ${fmt(cash.cd-cash.cc)} | البنك: ${fmt(bank.cd-bank.cc)} | إجمالي: ${fmt((cash.cd-cash.cc)+(bank.cd-bank.cc))}</p></div>
     <div class="card gold"><h3>قاعدة واحدة</h3><p>الأرقام تُكتب في القيود اليومية والقيد الافتتاحي فقط، ودليل الحسابات دليل فقط بدون أي مبالغ، والميزان والقوائم بتسمع منهم لوحدها.</p></div>`;
