@@ -1,6 +1,27 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>هيثم عشري | نظام المحاسبة وإدارة الأعمال</title>
@@ -29,11 +50,37 @@ button.danger{background:#fff;color:#000;border:1px solid #C9A227;padding:8px 12
 .flex{display:flex;gap:8px;flex-wrap:wrap} .flex>*{flex:1;min-width:140px}
 small.note{color:#666} .hidden{display:none}
 </style>
+
+<style>
+@media print{
+  @page{ size:A4; margin:0; }
+  body{ background:#fff !important; color:#000 !important; }
+  header{ background:#fff !important; color:#000 !important; border-bottom:2px solid #14A3B8; padding:10px; }
+  header h1{ color:#000 !important; font-size:18px; }
+  header p{ color:#000 !important; }
+  nav, #cloudStatus, button, input, select, .no-print{ display:none !important; }
+  .wrap{ max-width:100% !important; padding:4mm !important; margin:0 !important; }
+  .card{ border:1px solid #000 !important; break-inside:avoid; }
+  .card.gold{ background:#fff !important; color:#000 !important; border:1px solid #000 !important; }
+  .card.gold *{ color:#000 !important; }
+  .stat{ border:1px solid #000 !important; background:#fff !important; color:#000 !important; }
+  .stat:nth-child(even){ background:#fff !important; color:#000 !important; }
+  .stat small{ color:#000 !important; }
+  table{ font-size:12px; }
+  th{ background:#14A3B8 !important; color:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  tr:nth-child(even) td{ background:#fff !important; color:#000 !important; }
+  tr:nth-child(odd) td{ background:#fff !important; color:#000 !important; }
+  .print-header{ display:block !important; text-align:center; margin-bottom:10px; font-size:13px; }
+}
+.print-header{ display:none; }
+.print-bar{ display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+@media screen{ .print-btn{ background:#000; color:#fff; border:0; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:14px; } }
+</style>
 </head>
 <body>
 <header><h1>هيثم عشري | نظام المحاسبة وإدارة الأعمال</h1><p>قاعدة واحدة: الأرقام تُكتب في القيود اليومية والقيد الافتتاحي فقط، ودليل الحسابات دليل فقط بدون أي مبالغ</p></header>
 <div id="cloudStatus" style="text-align:center;padding:8px;background:#E8F5F8;font-weight:bold">جارٍ الاتصال بالسحابة...</div><nav id="nav"></nav>
-<div class="wrap" id="app"></div>
+<div class="wrap"><div class="print-bar no-print"><span id="printTitle" style="font-weight:bold">هيثم عشري - نظام المحاسبة</span><button class="print-btn" onclick="doPrint()">🖨️ طباعة - A4</button></div><div class="print-header">هيثم عشري | نظام المحاسبة وإدارة الأعمال - <span id="printDate"></span></div><div id="app"></div></div>
 <script>
 const CHART=[
 ["1101","أراضي","أصول ثابتة"],["1102","مباني وإنشاءات","أصول ثابتة"],["1103","آلات ومعدات","أصول ثابتة"],["1104","سيارات ووسائل نقل","أصول ثابتة"],["1105","أثاث ومفروشات","أصول ثابتة"],["1106","أجهزة كمبيوتر","أصول ثابتة"],["1107","عدد وأدوات","أصول ثابتة"],["1108","مجمع إهلاك الأصول الثابتة","أصول ثابتة"],
@@ -45,14 +92,32 @@ const CHART=[
 ["4001","مبيعات بضاعة","إيرادات"],["4002","مبيعات خدمات","إيرادات"],["4003","إيرادات عمولات","إيرادات"],["4004","إيرادات إيجار","إيرادات"],["4005","خصم مكتسب","إيرادات"],["4006","إيرادات فوائد بنكية","إيرادات"],["4007","أرباح بيع أصول","إيرادات"],["4008","إيرادات أخرى","إيرادات"],["4009","مرتجعات مبيعات","إيرادات"],["4010","خصم مسموح به","إيرادات"],
 ["5001","تكلفة البضاعة المباعة","مصروفات"],["5002","رواتب وأجور","مصروفات"],["5003","تأمينات اجتماعية","مصروفات"],["5004","إيجار مقر","مصروفات"],["5005","كهرباء ومياه وغاز","مصروفات"],["5006","مصاريف صيانة","مصروفات"],["5007","دعاية وإعلان","مصروفات"],["5008","نقل وشحن","مصروفات"],["5009","ضيافة","مصروفات"],["5010","هاتف وإنترنت","مصروفات"],["5011","مصاريف إهلاك","مصروفات"],["5012","مصاريف بنكية","مصروفات"],["5013","ضرائب ورسوم حكومية","مصروفات"],["5014","مصاريف متنوعة","مصروفات"],
 ];
-let opening=JSON.parse(localStoragefunction render(){
+let opening=JSON.parse(localStorage.getItem('haitham_opening')||'[]');
+let journal=JSON.parse(localStorage.getItem('haitham_journal')||'[{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"1201","debit":50000,"credit":0},{"date":"2026-11-01","no":"1","desc":"بيع بضاعة نقداً","code":"4001","debit":0,"credit":50000},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"5001","debit":80000,"credit":0},{"date":"2026-11-02","no":"2","desc":"شراء بضاعة من مورد","code":"2201","debit":0,"credit":80000},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"5002","debit":35000,"credit":0},{"date":"2026-11-03","no":"3","desc":"سداد رواتب","code":"1201","debit":0,"credit":35000},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"5004","debit":6000,"credit":0},{"date":"2026-11-05","no":"4","desc":"سداد إيجار","code":"1201","debit":0,"credit":6000},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1201","debit":40000,"credit":0},{"date":"2026-11-10","no":"5","desc":"تحصيل من عميل","code":"1204","debit":0,"credit":40000}]');
+function save(){localStorage.setItem('haitham_opening',JSON.stringify(opening));localStorage.setItem('haitham_journal',JSON.stringify(journal));}
+function nameOf(code){let f=CHART.find(x=>x[0]==code);return f?f[1]:''}
+function sum(list,code,field){return list.filter(r=>r.code==code).reduce((s,r)=>s+Number(r[field]||0),0)}
+function trial(){
+  return CHART.map(([code,name,type])=>{
+    let pd=sum(opening,code,'debit'), pc=sum(opening,code,'credit');
+    let cd=pd+sum(journal,code,'debit'), cc=pc+sum(journal,code,'credit');
+    return {code,name,type,pd,pc,cd,cc,bal:Math.abs(cd-cc),nat:cd>=cc?'مدين':'دائن'};
+  });
+}
+function fmt(n){return Number(n||0).toLocaleString('ar-EG')}
+let tabs=[['home','الرئيسية'],['journal','القيود اليومية'],['opening','القيد الافتتاحي'],['chart','دليل الحسابات'],['trial','ميزان المراجعة'],['income','قائمة الدخل'],['balance','المركز المالي'],['banks','الخزينة والبنوك'],['customers','كشف حساب العملاء'],['suppliers','كشف حساب الموردين']];
+let cur='home';
+function renderNav(){document.getElementById('nav').innerHTML=tabs.map(t=>`<button class="${cur==t[0]?'active':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')}
+function go(t){cur=t;renderNav();render()}
+function codeOptions(sel){return `<select id="${sel}">${CHART.map(c=>`<option value="${c[0]}">${c[0]} - ${c[1]}</option>`).join('')}</select>`}
+function render(){
   let el=document.getElementById('app'); let tr=trial();
   let sales=sum(journal,'4001','credit')-sum(journal,'4001','debit');
   let purch=sum(journal,'5001','debit')-sum(journal,'5001','credit');
   let exp=tr.filter(r=>r.code.startsWith('50')).reduce((s,r)=>s+(r.cd-r.cc),0);
   let rev=tr.filter(r=>r.code.startsWith('40')).reduce((s,r)=>s+(r.cc-r.cd),0);
   let profit=rev-exp;
-  let cash=tr.find(r=>r.code=='1201'); let bank=tr.find(r=>r.code=='1202');
+  let cash=tr.find(r=>r.code=='1201')||{cd:0,cc:0}; let bank=tr.find(r=>r.code=='1202')||{cd:0,cc:0};
   if(cur=='home'){
     el.innerHTML=`<div class="grid">
       <div class="stat"><small>مبيعات اليوم</small><b>${fmt(sales)} ج.م</b></div>
@@ -69,7 +134,7 @@ let opening=JSON.parse(localStoragefunction render(){
     el.innerHTML=`<div class="card"><h3>دليل الحسابات - دليل فقط، بدون أي مبالغ</h3><p class="note">لا تكتب أي مبلغ هنا. المبالغ في القيود اليومية والقيد الافتتاحي فقط.</p><table><tr><th>الكود</th><th>اسم الحساب</th><th>النوع</th></tr>${CHART.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</table></div>`;
   }
   if(cur=='journal'){
-    el.innerHTML=`<div class="card"><h3>القيود اليومية - اكتب هنا فقط</h3><div class="flex"><input id="jdate" type="date" value="2026-11-28"><input id="jno" placeholder="رقم القيد"><input id="jdesc" placeholder="الوصف / البيان">${codeOptions('jcode')}<input id="jdebit" type="number" placeholder="مدين" value="0"><input id="jcredit" type="number" placeholder="دائن" value="0"></div><br><button class="primary" onclick="addJournal()">إضافة سطر قيد</button><p>الإجمالي مدين: ${fmt(journal.reduce((s,r)=>s+Number(r.debit),0))} | دائن: ${fmt(journal.reduce((s,r)=>s+Number(r.credit),0))} | الفرق (لازم = 0): ${fmt(journal.reduce((s,r)=>s+Number(r.debit),0)-journal.reduce((s,r)=>s+Number(r.credit),0))}</p><table><tr><th>التاريخ</th><th>رقم القيد</th><th>الوصف</th><th>الكود</th><th>الحساب</th><th>مدين</th><th>دائن</th><th>حذف</th></tr>${journal.map((r,i)=>`<tr><td>${r.date}</td><td>${r.no}</td><td>${r.desc}</td><td>${r.code}</td><td>${nameOf(r.code)}</td><td>${fmt(r.debit)}</td><td>${fmt(r.credit)}</td><td><button class="danger" onclick="delJ(${i})">حذف</button></td></tr>`).join('')}</table></div>`;
+    el.innerHTML=`<div class="card"><h3>القيود اليومية - اكتب هنا فقط</h3><div class="flex"><input id="jdate" type="date" value="2026-11-28"><input id="jno" placeholder="رقم القيد"><input id="jdesc" placeholder="الوصف / البيان"><input id="jparty" placeholder="اسم العميل / المورد (اختياري)">${codeOptions('jcode')}<input id="jdebit" type="number" placeholder="مدين" value="0"><input id="jcredit" type="number" placeholder="دائن" value="0"></div><br><button class="primary" onclick="addJournal()">إضافة سطر قيد</button><p>الإجمالي مدين: ${fmt(journal.reduce((s,r)=>s+Number(r.debit),0))} | دائن: ${fmt(journal.reduce((s,r)=>s+Number(r.credit),0))} | الفرق (لازم = 0): ${fmt(journal.reduce((s,r)=>s+Number(r.debit),0)-journal.reduce((s,r)=>s+Number(r.credit),0))}</p><table><tr><th>التاريخ</th><th>رقم القيد</th><th>الوصف</th><th>الكود</th><th>الحساب</th><th>مدين</th><th>دائن</th><th>حذف</th></tr>${journal.map((r,i)=>`<tr><td>${r.date}</td><td>${r.no}</td><td>${r.desc}</td><td>${r.code}</td><td>${nameOf(r.code)}</td><td>${fmt(r.debit)}</td><td>${fmt(r.credit)}</td><td><button class="danger" onclick="delJ(${i})">حذف</button></td></tr>`).join('')}</table></div>`;
   }
   if(cur=='opening'){
     el.innerHTML=`<div class="card"><h3>القيد الافتتاحي - قابل للتعديل والحذف في أي وقت</h3><p class="note">ده المكان الوحيد للأرصدة الافتتاحية. لو مسحته، الأرصدة السابقة هتبقى صفر.</p><div class="flex"><input id="odate" type="date" value="2026-01-01">${codeOptions('ocode')}<input id="odebit" type="number" placeholder="مدين" value="0"><input id="ocredit" type="number" placeholder="دائن" value="0"></div><br><button class="primary" onclick="addOpening()">إضافة سطر افتتاحي</button> <button class="gold" onclick="clearOpening()">حذف القيد الافتتاحي كله</button><p>إجمالي سابق مدين: ${fmt(opening.reduce((s,r)=>s+Number(r.debit),0))} | دائن: ${fmt(opening.reduce((s,r)=>s+Number(r.credit),0))}</p><table><tr><th>التاريخ</th><th>الكود</th><th>الحساب</th><th>مدين سابق</th><th>دائن سابق</th><th>حذف</th></tr>${opening.map((r,i)=>`<tr><td>${r.date}</td><td>${r.code}</td><td>${nameOf(r.code)}</td><td>${fmt(r.debit)}</td><td>${fmt(r.credit)}</td><td><button class="danger" onclick="delO(${i})">حذف</button></td></tr>`).join('')}</table></div>`;
@@ -95,52 +160,58 @@ let opening=JSON.parse(localStoragefunction render(){
     el.innerHTML=`<div class="card"><h3>الخزينة والبنوك - من الأرصدة الحالية</h3><table><tr><th>الكود</th><th>الحساب</th><th>الرصيد الحالي</th></tr>${['1201','1202','1203'].map(code=>{let r=tr.find(x=>x.code==code);return `<tr><td>${code}</td><td>${r.name}</td><td>${fmt(r.cd-r.cc)}</td></tr>`}).join('')}</table></div>`;
   }
 }
-function addJournal(){let r={date:document.getElementById('jdate').value,no:document.getElementById('jno').value,desc:document.getElementById('jdesc').value,code:document.getElementById('jcode').value,debit:Number(document.getElementById('jdebit').value||0),credit:Number(document.getElementById('jcredit').value||0)};journal.push(r);save();render()}
+function addJournal(){let r={date:document.getElementById('jdate').value,no:document.getElementById('jno').value,desc:document.getElementById('jdesc').value,party:document.getElementById('jparty')?document.getElementById('jparty').value:'',code:document.getElementById('jcode').value,debit:Number(document.getElementById('jdebit').value||0),credit:Number(document.getElementById('jcredit').value||0)};journal.push(r);save();render()}
 function delJ(i){journal.splice(i,1);save();render()}
 function addOpening(){let r={date:document.getElementById('odate').value,code:document.getElementById('ocode').value,debit:Number(document.getElementById('odebit').value||0),credit:Number(document.getElementById('ocredit').value||0)};opening.push(r);save();render()}
 function delO(i){opening.splice(i,1);save();render()}
 function clearOpening(){if(confirm('تحذف القيد الافتتاحي كله؟')){opening=[];save();render()}}
 renderNav();render();
 </script>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-var firebaseConfig = {
-  apiKey: "AIzaSyD1_-HgZgpjz7EL73AEVikqn4wvrqU2f0Oe",
-  authDomain: "haitham-ashry.firebaseapp.com",
-  projectId: "haitham-ashry",
-  storageBucket: "haitham-ashry.firebasestorage.app",
-  messagingSenderId: "408337547116",
-  appId: "1:408337547116:web:3d3a97f4b67d0672103d49"
-};
-try{
-  firebase.initializeApp(firebaseConfig);
-  var db = firebase.firestore();
-  var cloudRef = db.collection("haitham").doc("data");
-  var origSave = save;
-  save = function(){
-    try{ localStorage.setItem('haitham_opening', JSON.stringify(opening)); localStorage.setItem('haitham_journal', JSON.stringify(journal)); }catch(e){}
-    try{ cloudRef.set({opening: opening, journal: journal, updatedAt: new Date().toISOString()}); }catch(e){}
-    try{ var el=document.getElementById('cloudStatus'); if(el) el.textContent='تم الحفظ في السحابة ✅'; }catch(e){}
-  };
-  cloudRef.get().then(function(doc){
-    if(doc.exists){
-      var d = doc.data();
-      if(d.opening) opening = d.opening;
-      if(d.journal) journal = d.journal;
+window.addEventListener('error', function(e){ var el=document.getElementById('cloudStatus'); if(el) el.textContent='خطأ في الصفحة: '+(e.message||''); });
+setTimeout(function(){
+  try{
+    var firebaseConfig = { apiKey: "AIzaSyD1_-HgZgpjz7EL73AEVikqn4wvrqU2f0Oe", authDomain: "haitham-ashry.firebaseapp.com", projectId: "haitham-ashry", storageBucket: "haitham-ashry.firebasestorage.app", messagingSenderId: "408337547116", appId: "1:408337547116:web:3d3a97f4b67d0672103d49" };
+    firebase.initializeApp(firebaseConfig);
+    var db = firebase.firestore();
+    var cloudRef = db.collection("haitham").doc("data");
+    var origSave2 = save;
+    save = function(){
       try{ localStorage.setItem('haitham_opening', JSON.stringify(opening)); localStorage.setItem('haitham_journal', JSON.stringify(journal)); }catch(e){}
-      render();
-      var el=document.getElementById('cloudStatus'); if(el) el.textContent='متصل بالسحابة ✅ - نفس البيانات على الموبايل والكمبيوتر';
-    }
-  }).catch(function(){});
-  cloudRef.onSnapshot(function(doc){
-    if(doc.exists){
-      var d = doc.data();
-      var changed = JSON.stringify(d.opening)!==JSON.stringify(opening) || JSON.stringify(d.journal)!==JSON.stringify(journal);
-      if(changed){ opening=d.opening||[]; journal=d.journal||[]; render(); }
-    }
-  });
-}catch(e){ console.log(e); }
+      cloudRef.set({opening: opening, journal: journal, updatedAt: new Date().toISOString()}).then(function(){ var el=document.getElementById('cloudStatus'); if(el) el.textContent='متصل بالسحابة ✅ - نفس البيانات على الموبايل والكمبيوتر'; }).catch(function(err){ var el=document.getElementById('cloudStatus'); if(el) el.textContent='السحابة مش متصلة - السبب: '+(err.message||err); });
+    };
+    cloudRef.get().then(function(doc){
+      if(doc.exists){
+        var d = doc.data();
+        if(d.opening) opening = d.opening;
+        if(d.journal) journal = d.journal;
+        try{ localStorage.setItem('haitham_opening', JSON.stringify(opening)); localStorage.setItem('haitham_journal', JSON.stringify(journal)); }catch(e){}
+        try{ render(); }catch(e){}
+        var el=document.getElementById('cloudStatus'); if(el) el.textContent='متصل بالسحابة ✅ - نفس البيانات على الموبايل والكمبيوتر';
+      } else {
+        var el=document.getElementById('cloudStatus'); if(el) el.textContent='متصل بالسحابة ✅ - قاعدة جديدة، ضيف قيد وهيتحفظ في السحابة';
+        // create initial doc
+        cloudRef.set({opening: opening, journal: journal, updatedAt: new Date().toISOString()});
+      }
+    }).catch(function(err){ var el=document.getElementById('cloudStatus'); if(el) el.textContent='السحابة مش متصلة - السبب: '+(err.message||err); });
+    cloudRef.onSnapshot(function(doc){
+      if(doc.exists){
+        var d = doc.data();
+        var changed = JSON.stringify(d.opening)!==JSON.stringify(opening) || JSON.stringify(d.journal)!==JSON.stringify(journal);
+        if(changed){ opening=d.opening||[]; journal=d.journal||[]; try{ render(); }catch(e){} }
+      }
+    });
+  }catch(e){
+    var el=document.getElementById('cloudStatus'); if(el) el.textContent='السحابة مش متصلة - البيانات على الجهاز فقط';
+  }
+}, 500);
 </script>
-</body>
+
+<script>
+function doPrint(){ try{ document.getElementById('printDate').textContent = new Date().toLocaleDateString('ar-EG'); var titles={'home':'الرئيسية','journal':'القيود اليومية','opening':'القيد الافتتاحي','chart':'دليل الحسابات','trial':'ميزان المراجعة','income':'قائمة الدخل','balance':'المركز المالي','banks':'الخزينة والبنوك','customers':'كشف حساب العملاء','suppliers':'كشف حساب الموردين'}; document.getElementById('printTitle').textContent='هيثم عشري - '+(titles[cur]||''); }catch(e){} window.print(); }
+</script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
 </html>
